@@ -35,7 +35,7 @@ for id in "${ids[@]}"; do
     # The policy is checked before any layer is read: a rejected image fails at once, an accepted one starts downloading and
     # is stopped here.
     set +e
-    out="$(timeout 25 skopeo --policy "$tmp/policy.json" --registries.d "$tmp/registries.d" copy "${tls[@]}" --src-creds "$creds" "$ref@$digest" "oci:$tmp/check-$id" 2>&1)"
+    out="$(timeout 25 skopeo --policy "$tmp/policy.json" --registries.d "$tmp/registries.d" copy "${tls[@]}" --src-creds "$creds" "$ref@$digest" "dir:$tmp/check-$id" 2>&1)"
     rc=$?
     set -e
     rm -rf "$tmp/check-$id"
