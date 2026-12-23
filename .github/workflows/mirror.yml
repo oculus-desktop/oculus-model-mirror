@@ -109,10 +109,16 @@ jobs:
       - name: Download, verify and package
         id: build
         run: echo "digest=$(python3 -I mirror.py build ${{ matrix.id }} /mnt/oci)" >> "$GITHUB_OUTPUT"
-      - name: Push to ghcr
+      - name: Push to ghcr, signed
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
         run: |
+          printf '%s' "$SIGNING_KEY" > "$RUNNER_TEMP/key"; printf '%s' "$SIGNING_PASSPHRASE" > "$RUNNER_TEMP/pass"
           ref=docker://ghcr.io/oculus-desktop/models/${{ matrix.id }}
-          skopeo copy --dest-creds "${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}" oci:/mnt/oci:stable $ref:stable
+          skopeo copy --dest-creds "${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}" \
+            --sign-by-sigstore-private-key "$RUNNER_TEMP/key" --sign-passphrase-file "$RUNNER_TEMP/pass" oci:/mnt/oci:stable $ref:stable
+          rm -f "$RUNNER_TEMP/key" "$RUNNER_TEMP/pass"
           skopeo copy --dest-creds "${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}" oci:/mnt/oci:stable $ref:src-$(echo ${{ steps.pick.outputs.revision }} | cut -c1-12)
       - name: Record what was published
         run: |
@@ -120,3 +126,22 @@ jobs:
           git config user.name "oculus-model-mirror"; git config user.email "noreply@oculus-desktop.invalid"
           git commit -qam "Published ${{ matrix.id }} from ${{ steps.pick.outputs.revision }}"
           git pull -q --rebase && git push -q
+
+  sign:
+    # Signs anything published without a signature, and checks every published model against the signature policy
+    # an installed system uses. Runs after each publish and every day.
+    needs: [plan, publish]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: sudo apt-get install -y -q skopeo jq
+      - name: Sign and verify
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: scripts/sign-and-verify.sh

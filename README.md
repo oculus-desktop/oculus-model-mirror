@@ -19,3 +19,10 @@ checked against stable-diffusion.cpp's recipes first) and the NPU model (none ch
 GHCR packages created by a workflow start private: after the first publish, set each `models/<id>` package to public
 in the organisation's package settings (GitHub has no API for that), then check with
 `skopeo inspect docker://ghcr.io/oculus-desktop/models/<id>:stable` without logging in.
+
+## Signatures
+Every published artifact is signed with sigstore signatures (a `sha256-<digest>.sig` tag next to it in ghcr, made by
+`skopeo`, the format `containers` verify) using a key made for the models only: the public key is `keys/oculus-models.pub`,
+the private key and its passphrase are the repository secrets `SIGNING_KEY` and `SIGNING_PASSPHRASE`. The workflow signs on
+publish and every day signs anything without a signature, then checks each model against the policy an installed system
+uses (`scripts/sign-and-verify.sh`). Rotate by making a new pair, signing with it, and shipping both public keys.
