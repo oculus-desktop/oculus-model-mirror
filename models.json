@@ -103,6 +103,9 @@
         "revision": "16ba6b11abac189c8f28fa0ddfa5619c4243a0db",
         "file": "Qwen2.5-Coder-7B.Q4_K_M.gguf",
         "sha256": "06464f568e707c24e1decee3827a0fae01071734f054892a1f3ec071099f1794"
+      },
+      "published": {
+        "manifest_digest": "sha256:431d9a747e42704c8452d1772757c4769c199aa6779a776e055815088409f594"
       }
     }
   ]
