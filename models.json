@@ -383,7 +383,10 @@
           "file": "vocab.json",
           "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
         }
-      ]
+      ],
+      "published": {
+        "manifest_digest": "sha256:0b029ddf13479ba1a4943d18783737c52336c55868d2f3118abbc117af38dcec"
+      }
     }
   ]
 }
