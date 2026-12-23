@@ -1,6 +1,6 @@
 # oculus-model-mirror
 
-Mirrors the open models Oculus Desktop offers (ADR 0039) to `ghcr.io/oculus-desktop/models/<id>:stable` as OCI
+Mirrors the open models Oculus Desktop offers (ADR 0041) to `ghcr.io/oculus-desktop/models/<id>:stable` as OCI
 artifacts that `oculus-models` installs with `skopeo`. Each artifact holds the weights file unchanged, the upstream
 licence text and a `SOURCES.json` saying where it came from and at which commit.
 

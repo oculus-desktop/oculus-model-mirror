@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Mirrors open models to ghcr.io/oculus-desktop/models as OCI artifacts (ADR 0039) and follows their upstreams.
+"""Mirrors open models to ghcr.io/oculus-desktop/models as OCI artifacts (ADR 0041) and follows their upstreams.
 
   mirror.py check              what each upstream did since the pinned commit, as JSON (see below)
   mirror.py plan               what the daily job does: publish, move a pin, or raise an issue
