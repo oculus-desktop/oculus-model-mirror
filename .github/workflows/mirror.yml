@@ -26,7 +26,11 @@ jobs:
     outputs:
       publish: ${{ steps.plan.outputs.publish }}
     steps:
+      # The newest main, not the commit that started this run: a run that waited behind another must see what that one
+      # published, or it plans the same model again and the second push fails
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Test the tool
         run: python3 -I tests/test.py
       - name: Plan
