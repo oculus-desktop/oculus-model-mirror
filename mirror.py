@@ -69,6 +69,9 @@ def check_one(m):
             return "licence", "the licence file %s is gone from %s" % (lf["path"], lf["repo"])
         if now != lf["sha256"]:
             return "licence", "the licence file %s in %s changed" % (lf["path"], lf["repo"])
+    for x in m.get("extra", []):
+        if card_licence(api(x["repo"])) != x["license"]:
+            return "licence", "licence of %s (%s) is now %r, was %r" % (x["file"], x["repo"], card_licence(api(x["repo"])), x["license"])
     src = api(m["source"]["repo"])
     if card_licence(src) != m["source"]["license"]:
         return "licence", "source repo licence is now %r, was %r" % (card_licence(src), m["source"]["license"])
@@ -157,11 +160,19 @@ def cmd_build(model_id, out, tag="stable"):
             r["annotations"] = ann
         return r
 
-    # the weights: downloaded straight into the blob store, then named by their checksum
-    part = os.path.join(blobs, src["sha256"])
-    download(f"{HF}/{src['repo']}/resolve/{src['revision']}/{src['file']}", part, src["sha256"])
-    weights = {"mediaType": WEIGHTS, "digest": "sha256:" + src["sha256"], "size": os.path.getsize(part),
-               "annotations": {"org.opencontainers.image.title": os.path.basename(src["file"])}}
+    # the weights: downloaded straight into the blob store, then named by their checksum. A model made of several files (a
+    # picture model: diffusion model, text encoder, VAE) has the main file in "source" and the others pinned in "extra";
+    # every layer names its slot so the service knows what each file is.
+    def weights_layer(c):
+        part = os.path.join(blobs, c["sha256"])
+        if not os.path.exists(part):
+            download(f"{HF}/{c['repo']}/resolve/{c['revision']}/{c['file']}", part, c["sha256"])
+        ann = {"org.opencontainers.image.title": os.path.basename(c["file"])}
+        if c.get("slot"):
+            ann["org.oculusdesktop.model.slot"] = c["slot"]
+        return {"mediaType": WEIGHTS, "digest": "sha256:" + c["sha256"], "size": os.path.getsize(part), "annotations": ann}
+
+    weights = [weights_layer(src)] + [weights_layer(x) for x in m.get("extra", [])]
 
     lic = m["licence_file"]
     if lic:
@@ -171,14 +182,14 @@ def cmd_build(model_id, out, tag="stable"):
     else:
         text = open(os.path.join(HERE, "licences", m["base"]["license"] + ".txt"), "rb").read()
     licence = add_bytes(text, LICENCE, {"org.opencontainers.image.title": "LICENSE"})
-    info = {"model": m["id"], "name": m["name"], "base": m["base"], "source": src,
+    info = {"model": m["id"], "name": m["name"], "base": m["base"], "source": src, "extra": m.get("extra", []),
             "note": "Mirrored unchanged from the upstream file above; the licence text is the upstream one."}
     sources = add_bytes(json.dumps(info, indent=2).encode(), "application/json", {"org.opencontainers.image.title": "SOURCES.json"})
 
     manifest = {"schemaVersion": 2, "mediaType": "application/vnd.oci.image.manifest.v1+json",
                 "artifactType": "application/vnd.oculus.model.v1",
                 "config": add_bytes(b"{}", "application/vnd.oci.empty.v1+json"),
-                "layers": [weights, licence, sources],
+                "layers": weights + [licence, sources],
                 "annotations": {
                     "org.opencontainers.image.source": "https://github.com/oculus-desktop/oculus-model-mirror",
                     "org.opencontainers.image.licenses": m["base"]["license"],

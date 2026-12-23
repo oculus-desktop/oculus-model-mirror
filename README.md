@@ -13,8 +13,10 @@ licence text and a `SOURCES.json` saying where it came from and at which commit.
 - `tests/test.py` runs the whole tool against a stand-in for Hugging Face.
 
 Licence evidence for each model is recorded in `oculus-models/docs-licences.md`. A model enters `models.json` only
-after its licence was read. Not mirrored yet: the image, video and music models (they need encoder and VAE files
-checked against stable-diffusion.cpp's recipes first) and the NPU model (none chosen).
+after its licence was read. A picture or video model is several files (diffusion model, text encoder, VAE): the main one is
+`source` (followed upstream) and the others are `extra`, pinned and checked for a licence change like the main one; each
+layer carries its slot (`org.oculusdesktop.model.slot`) so the service knows what it is. Not mirrored yet: the music model
+(its weights repo could not be read) and the NPU model (none chosen).
 
 GHCR packages created by a workflow start private: after the first publish, set each `models/<id>` package to public
 in the organisation's package settings (GitHub has no API for that), then check with

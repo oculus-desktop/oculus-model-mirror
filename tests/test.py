@@ -129,6 +129,33 @@ revisions[("gguf", "2" * 40)] = {"m.gguf": WEIGHTS_V2}
 state["base"]["files"]["LICENSE"] = LICENCE + b"x"
 run("build", "t", os.path.join(work, "bad2"), ok=False)
 
+# a picture model: main file plus pinned extras, every layer names its slot; an extra's licence change stops it
+ENC, VAE = b"text encoder bytes", b"vae bytes"
+state["enc"] = {"sha": "4" * 40, "license": "apache-2.0", "files": {"enc.gguf": ENC}}
+state["vae"] = {"sha": "5" * 40, "license": "apache-2.0", "files": {"vae.safetensors": VAE}}
+revisions[("enc", "4" * 40)] = {"enc.gguf": ENC}
+revisions[("vae", "5" * 40)] = {"vae.safetensors": VAE}
+state["gguf"]["files"] = {"m.gguf": WEIGHTS_V2}
+revisions[("gguf", "2" * 40)] = {"m.gguf": WEIGHTS_V2}
+state["base"]["files"]["LICENSE"] = LICENCE
+m = json.load(open(env["MIRROR_MODELS"]))
+pic = dict(m["models"][0], id="pic", name="Pic")
+pic.pop("published", None)
+pic["source"] = dict(pic["source"], revision="2" * 40, sha256=sha(WEIGHTS_V2), slot="diffusion_model")
+pic["extra"] = [
+    {"slot": "llm", "repo": "o/enc", "license": "apache-2.0", "revision": "4" * 40, "file": "enc.gguf", "sha256": sha(ENC)},
+    {"slot": "vae", "repo": "o/vae", "license": "apache-2.0", "revision": "5" * 40, "file": "vae.safetensors", "sha256": sha(VAE)}]
+m["models"].append(pic)
+json.dump(m, open(env["MIRROR_MODELS"], "w"))
+out2 = os.path.join(work, "oci-pic")
+d2 = run("build", "pic", out2).strip()
+mf2 = json.load(open(os.path.join(out2, "blobs", "sha256", d2.split(":")[1])))
+expect("picture layers", [(l.get("annotations", {}).get("org.opencontainers.image.title"), l.get("annotations", {}).get("org.oculusdesktop.model.slot")) for l in mf2["layers"]],
+       [("m.gguf", "diffusion_model"), ("enc.gguf", "llm"), ("vae.safetensors", "vae"), ("LICENSE", None), ("SOURCES.json", None)])
+state["vae"]["license"] = "cc-by-nc-4.0"
+c = [x for x in json.loads(run("check")) if x["id"] == "pic"][0]
+expect("an extra's licence change is caught", c["state"], "licence")
+
 shutil.rmtree(work)
 if fails:
     print("\n".join("FAIL: " + f for f in fails)); sys.exit(1)
