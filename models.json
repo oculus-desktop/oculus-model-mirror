@@ -145,7 +145,10 @@
           "file": "vae/diffusion_pytorch_model.safetensors",
           "sha256": "ca70d2202afe6415bdbcb8793ba8cd99fd159cfe6192381504d6c4d3036e0f04"
         }
-      ]
+      ],
+      "published": {
+        "manifest_digest": "sha256:b69f10b07e6bc83f49d08920df2c543e44459553bbc8592738f8bf89edd741e1"
+      }
     },
     {
       "id": "z-image-turbo",
