@@ -61,6 +61,46 @@
       "published": {
         "manifest_digest": "sha256:b83eb0860587aa6b940bd5d4e019dd53cdbb5ab426537f1ad73d5573f8d7b5fa"
       }
+    },
+    {
+      "id": "qwen2.5-coder-1.5b",
+      "name": "Qwen2.5 Coder 1.5B (completions)",
+      "base": {
+        "repo": "Qwen/Qwen2.5-Coder-1.5B",
+        "license": "apache-2.0"
+      },
+      "licence_file": {
+        "repo": "Qwen/Qwen2.5-Coder-1.5B",
+        "path": "LICENSE",
+        "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+      },
+      "source": {
+        "repo": "QuantFactory/Qwen2.5-Coder-1.5B-GGUF",
+        "license": "apache-2.0",
+        "revision": "73c3c696087d8d57a3005e31f2afe78f43059739",
+        "file": "Qwen2.5-Coder-1.5B.Q4_K_M.gguf",
+        "sha256": "a9ccb6be802412e61e1acbee6287a23b11e56e94718560f910075c64b6194910"
+      }
+    },
+    {
+      "id": "qwen2.5-coder-7b",
+      "name": "Qwen2.5 Coder 7B (completions)",
+      "base": {
+        "repo": "Qwen/Qwen2.5-Coder-7B",
+        "license": "apache-2.0"
+      },
+      "licence_file": {
+        "repo": "Qwen/Qwen2.5-Coder-7B",
+        "path": "LICENSE",
+        "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+      },
+      "source": {
+        "repo": "QuantFactory/Qwen2.5-Coder-7B-GGUF",
+        "license": "apache-2.0",
+        "revision": "16ba6b11abac189c8f28fa0ddfa5619c4243a0db",
+        "file": "Qwen2.5-Coder-7B.Q4_K_M.gguf",
+        "sha256": "06464f568e707c24e1decee3827a0fae01071734f054892a1f3ec071099f1794"
+      }
     }
   ]
 }
