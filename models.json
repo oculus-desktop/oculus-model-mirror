@@ -218,7 +218,10 @@
           "file": "split_files/vae/wan2.2_vae.safetensors",
           "sha256": "e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156"
         }
-      ]
+      ],
+      "published": {
+        "manifest_digest": "sha256:862cd5169861edf8f826ceac53c552b455c7e8b9517c11c3feaf01061b0d0801"
+      }
     }
   ]
 }
