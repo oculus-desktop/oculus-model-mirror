@@ -264,7 +264,10 @@
           "file": "vae-BF16.gguf",
           "sha256": "0599862ac5d15cd308e1d2e368373aea6c02e25ebd1737ad4a4562a0901b0ef8"
         }
-      ]
+      ],
+      "published": {
+        "manifest_digest": "sha256:5fe1e31edde9d5e0c79bf513c16a5095cf945a34ae3683e86ca7fe06f4a286ed"
+      }
     }
   ]
 }
