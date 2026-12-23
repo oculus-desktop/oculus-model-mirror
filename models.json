@@ -183,7 +183,10 @@
           "file": "split_files/vae/ae.safetensors",
           "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38"
         }
-      ]
+      ],
+      "published": {
+        "manifest_digest": "sha256:c706e554af8631ccc68399f257b3fc1f6536cd3e72a4ffa0ee9265c2d4626b1a"
+      }
     },
     {
       "id": "wan-2.2-ti2v-5b",
