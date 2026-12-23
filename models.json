@@ -80,6 +80,9 @@
         "revision": "73c3c696087d8d57a3005e31f2afe78f43059739",
         "file": "Qwen2.5-Coder-1.5B.Q4_K_M.gguf",
         "sha256": "a9ccb6be802412e61e1acbee6287a23b11e56e94718560f910075c64b6194910"
+      },
+      "published": {
+        "manifest_digest": "sha256:c6eb1e2456b6376e93b67cbb98fc49c17f25cff8a374883245ff86302fdfbca0"
       }
     },
     {
