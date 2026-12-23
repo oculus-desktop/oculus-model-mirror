@@ -1,0 +1,57 @@
+{
+  "registry": "ghcr.io/oculus-desktop/models",
+  "models": [
+    {
+      "id": "gemma-4-12b",
+      "name": "Gemma 4 12B",
+      "base": {
+        "repo": "google/gemma-4-12B-it",
+        "license": "apache-2.0"
+      },
+      "licence_file": null,
+      "source": {
+        "repo": "google/gemma-4-12B-it-qat-q4_0-gguf",
+        "license": "apache-2.0",
+        "revision": "29d097773436b69ff9feafd636ab4cf873786537",
+        "file": "gemma-4-12b-it-qat-q4_0.gguf",
+        "sha256": "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b"
+      }
+    },
+    {
+      "id": "qwen3-8b",
+      "name": "Qwen3 8B",
+      "base": {
+        "repo": "Qwen/Qwen3-8B",
+        "license": "apache-2.0"
+      },
+      "licence_file": {
+        "repo": "Qwen/Qwen3-8B",
+        "path": "LICENSE",
+        "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+      },
+      "source": {
+        "repo": "Qwen/Qwen3-8B-GGUF",
+        "license": "apache-2.0",
+        "revision": "7c41481f57cb95916b40956ab2f0b139b296d974",
+        "file": "Qwen3-8B-Q4_K_M.gguf",
+        "sha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785"
+      }
+    },
+    {
+      "id": "devstral-small-2",
+      "name": "Devstral Small 2",
+      "base": {
+        "repo": "mistralai/Devstral-Small-2-24B-Instruct-2512",
+        "license": "apache-2.0"
+      },
+      "licence_file": null,
+      "source": {
+        "repo": "lmstudio-community/Devstral-Small-2-24B-Instruct-2512-GGUF",
+        "license": "apache-2.0",
+        "revision": "e471f62bf546b027d9f23f679bcd1a295eabf403",
+        "file": "Devstral-Small-2-24B-Instruct-2512-Q4_K_M.gguf",
+        "sha256": "fd9c29aee820b5db745434d43329e8803a72fc27e4261b661df8309c16bcde8c"
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+# oculus-model-mirror
+
+Mirrors the open models Oculus Desktop offers (ADR 0039) to `ghcr.io/oculus-desktop/models/<id>:stable` as OCI
+artifacts that `oculus-models` installs with `skopeo`. Each artifact holds the weights file unchanged, the upstream
+licence text and a `SOURCES.json` saying where it came from and at which commit.
+
+- `models.json` pins, per model, the upstream repo, commit and SHA-256 of the file, plus the licence terms that were
+  read. Nothing is built from an unpinned file; a download that does not match its checksum stops the build.
+- A daily workflow follows the upstream. When it has a newer file **and the licence is unchanged** (the base model's
+  licence tag, the source repo's licence tag, and the hash of the base repo's licence file where one exists), the new
+  file is published by itself and the pin moves. If the licence changed or the file vanished, an issue is opened and
+  nothing is published. If a newer commit carries a byte-identical file, only the pin moves.
+- `tests/test.py` runs the whole tool against a stand-in for Hugging Face.
+
+Licence evidence for each model is recorded in `oculus-models/docs-licences.md`. A model enters `models.json` only
+after its licence was read. Not mirrored yet: the image, video and music models (they need encoder and VAE files
+checked against stable-diffusion.cpp's recipes first) and the NPU model (none chosen).
+
+GHCR packages created by a workflow start private: after the first publish, set each `models/<id>` package to public
+in the organisation's package settings (GitHub has no API for that), then check with
+`skopeo inspect docker://ghcr.io/oculus-desktop/models/<id>:stable` without logging in.

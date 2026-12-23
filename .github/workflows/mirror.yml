@@ -1,0 +1,122 @@
+name: Mirror models
+
+# Publishes the models in models.json to ghcr.io/oculus-desktop/models/<id> and follows their upstreams every day.
+# A newer upstream file is published by itself only while the licence is unchanged (mirror.py explains what is compared).
+# Anything else (a changed licence, a missing file) opens an issue and publishes nothing.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [models.json, mirror.py, licences/**]
+
+permissions:
+  contents: write
+  packages: write
+  issues: write
+
+concurrency:
+  group: mirror
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the tool
+        run: python3 -I tests/test.py
+      - name: Plan
+        id: plan
+        run: |
+          python3 -I mirror.py plan > plan.json
+          cat plan.json
+          echo "publish=$(python3 -I -c "import json;print(json.dumps([x['id'] for x in json.load(open('plan.json'))['publish']]))")" >> "$GITHUB_OUTPUT"
+      - name: Move pins whose file is unchanged
+        run: |
+          python3 -I - <<'PY'
+          import json, subprocess
+          for x in json.load(open('plan.json'))['moved']:
+              subprocess.run(['python3', '-I', 'mirror.py', 'pin', x['id'], x['revision']], check=True)
+          PY
+          if ! git diff --quiet models.json; then
+            git config user.name "oculus-model-mirror"; git config user.email "noreply@oculus-desktop.invalid"
+            git commit -qam "Move pins whose upstream file did not change"
+            git pull -q --rebase && git push -q
+          fi
+      - name: Raise issues for licence changes and anything that needs a person
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I - <<'PY'
+          import json, subprocess
+          for i in json.load(open('plan.json'))['issues']:
+              title = "Model %s: %s" % (i['id'], 'licence changed, not mirrored' if i['state'] == 'licence' else 'needs a person')
+              found = subprocess.run(['gh', 'issue', 'list', '--state', 'open', '--search', title + ' in:title', '--json', 'number', '-q', 'length'],
+                                     capture_output=True, text=True).stdout.strip()
+              if found not in ('', '0'):
+                  continue
+              subprocess.run(['gh', 'issue', 'create', '--title', title, '--body',
+                              i['detail'] + "\n\nNothing was published. Read the new terms; if they still allow mirroring, update the pinned licence in models.json."],
+                             check=True)
+          PY
+
+  publish:
+    needs: plan
+    if: needs.plan.outputs.publish != '[]'
+    runs-on: ubuntu-24.04
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        id: ${{ fromJSON(needs.plan.outputs.publish) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: Tools
+        run: sudo apt-get install -y -q skopeo
+      - name: Pick the revision to publish
+        id: pick
+        run: |
+          python3 -I mirror.py plan > plan.json
+          python3 -I - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          for x in json.load(open('plan.json'))['publish']:
+              if x['id'] == "${{ matrix.id }}":
+                  print("revision=" + x['revision']); print("sha=" + x['sha256'])
+          PY
+      - name: Pin it
+        run: |
+          python3 -I - <<'PY'
+          import json
+          d = json.load(open('models.json'))
+          for m in d['models']:
+              if m['id'] == "${{ matrix.id }}":
+                  m['source']['revision'] = "${{ steps.pick.outputs.revision }}"
+                  m['source']['sha256'] = "${{ steps.pick.outputs.sha }}"
+          json.dump(d, open('models.json', 'w'), indent=2)
+          PY
+      - name: Scratch space
+        run: sudo mkdir -p /mnt/oci && sudo chown "$USER" /mnt/oci
+      - name: Download, verify and package
+        id: build
+        run: echo "digest=$(python3 -I mirror.py build ${{ matrix.id }} /mnt/oci)" >> "$GITHUB_OUTPUT"
+      - name: Push to ghcr
+        run: |
+          ref=docker://ghcr.io/oculus-desktop/models/${{ matrix.id }}
+          skopeo copy --dest-creds "${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}" oci:/mnt/oci:stable $ref:stable
+          skopeo copy --dest-creds "${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}" oci:/mnt/oci:stable $ref:src-$(echo ${{ steps.pick.outputs.revision }} | cut -c1-12)
+      - name: Record what was published
+        run: |
+          python3 -I mirror.py record ${{ matrix.id }} ${{ steps.pick.outputs.revision }} ${{ steps.pick.outputs.sha }} ${{ steps.build.outputs.digest }}
+          git config user.name "oculus-model-mirror"; git config user.email "noreply@oculus-desktop.invalid"
+          git commit -qam "Published ${{ matrix.id }} from ${{ steps.pick.outputs.revision }}"
+          git pull -q --rebase && git push -q
