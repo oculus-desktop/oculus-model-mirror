@@ -222,6 +222,49 @@
       "published": {
         "manifest_digest": "sha256:862cd5169861edf8f826ceac53c552b455c7e8b9517c11c3feaf01061b0d0801"
       }
+    },
+    {
+      "id": "ace-step-1.5-turbo",
+      "name": "ACE-Step 1.5 Turbo",
+      "base": {
+        "repo": "ACE-Music/Ace-Step1.5",
+        "license": "mit"
+      },
+      "licence_file": {
+        "repo": "Serveurperso/ACE-Step-1.5-GGUF",
+        "path": "LICENSE",
+        "sha256": "05a6bce42a62636d2cfb24139cc008b6b899754e244175814bb5dd2f4a485357"
+      },
+      "source": {
+        "repo": "Serveurperso/ACE-Step-1.5-GGUF",
+        "license": "mit",
+        "revision": "666ac70204440867d8c01ba4b119cc79c95b370a",
+        "file": "acestep-v15-turbo-Q8_0.gguf",
+        "sha256": "288f708a61cfc241013a98a62f98ba331f83fe34d0d3559acdd9b0f6a2f7cd6b"
+      },
+      "extra": [
+        {
+          "repo": "Serveurperso/ACE-Step-1.5-GGUF",
+          "license": "mit",
+          "revision": "666ac70204440867d8c01ba4b119cc79c95b370a",
+          "file": "acestep-5Hz-lm-0.6B-Q8_0.gguf",
+          "sha256": "bdaf9e292d4470f31c19cafeaca1b74936a114667e3a85e5d33b65247e9908ec"
+        },
+        {
+          "repo": "Serveurperso/ACE-Step-1.5-GGUF",
+          "license": "mit",
+          "revision": "666ac70204440867d8c01ba4b119cc79c95b370a",
+          "file": "Qwen3-Embedding-0.6B-Q8_0.gguf",
+          "sha256": "972f23255e46adfe744a0eb9a0039f3c63988f65753b0968d776e8b27168c321"
+        },
+        {
+          "repo": "Serveurperso/ACE-Step-1.5-GGUF",
+          "license": "mit",
+          "revision": "666ac70204440867d8c01ba4b119cc79c95b370a",
+          "file": "vae-BF16.gguf",
+          "sha256": "0599862ac5d15cd308e1d2e368373aea6c02e25ebd1737ad4a4562a0901b0ef8"
+        }
+      ]
     }
   ]
 }
