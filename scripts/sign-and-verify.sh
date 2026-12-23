@@ -39,7 +39,7 @@ for id in "${ids[@]}"; do
     rc=$?
     set -e
     rm -rf "$tmp/check-$id"
-    if [ $rc -eq 124 ] && ! grep -qi "rejected\|signature" <<<"$out"; then
+    if [ $rc -eq 124 ] && ! grep -qi "rejected\|invalid\|no signature\|policy" <<<"$out" && grep -q "Getting image source signatures" <<<"$out"; then
         echo "$id: signature accepted ($digest)"
     else
         echo "$id: NOT accepted by the signature policy (exit $rc): $out" >&2
