@@ -38,6 +38,9 @@
         "revision": "7c41481f57cb95916b40956ab2f0b139b296d974",
         "file": "Qwen3-8B-Q4_K_M.gguf",
         "sha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785"
+      },
+      "published": {
+        "manifest_digest": "sha256:cee6b824873de8283db8531f5d989bd03e96f59635238a0a4e63f1434bb2f9e7"
       }
     },
     {
