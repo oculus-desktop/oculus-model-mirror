@@ -116,7 +116,8 @@ jobs:
         run: |
           printf '%s' "$SIGNING_KEY" > "$RUNNER_TEMP/key"; printf '%s' "$SIGNING_PASSPHRASE" > "$RUNNER_TEMP/pass"
           ref=docker://ghcr.io/oculus-desktop/models/${{ matrix.id }}
-          skopeo copy --dest-creds "${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}" \
+          mkdir -p "$RUNNER_TEMP/reg"; printf 'docker:\n  ghcr.io/oculus-desktop/models:\n    use-sigstore-attachments: true\n' > "$RUNNER_TEMP/reg/m.yaml"
+          skopeo --registries.d "$RUNNER_TEMP/reg" copy --dest-creds "${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}" \
             --sign-by-sigstore-private-key "$RUNNER_TEMP/key" --sign-passphrase-file "$RUNNER_TEMP/pass" oci:/mnt/oci:stable $ref:stable
           rm -f "$RUNNER_TEMP/key" "$RUNNER_TEMP/pass"
           skopeo copy --dest-creds "${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}" oci:/mnt/oci:stable $ref:src-$(echo ${{ steps.pick.outputs.revision }} | cut -c1-12)

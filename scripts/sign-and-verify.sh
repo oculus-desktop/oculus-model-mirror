@@ -29,7 +29,7 @@ for id in "${ids[@]}"; do
     sigtag="${digest/:/-}.sig"
     if ! skopeo inspect --raw --creds "$creds" "${itls[@]}" "$ref:$sigtag" >/dev/null 2>&1; then
         echo "$id: signing $digest"
-        skopeo copy "${tls[@]}" --src-creds "$creds" --dest-creds "$creds" \
+        skopeo --registries.d "$tmp/registries.d" copy "${tls[@]}" --src-creds "$creds" --dest-creds "$creds" \
             --sign-by-sigstore-private-key "$tmp/key" --sign-passphrase-file "$tmp/pass" "$ref@$digest" "$ref:stable"
     fi
     # The policy is checked before any layer is read: a rejected image fails at once, an accepted one starts downloading and
