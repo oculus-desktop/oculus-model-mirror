@@ -430,7 +430,10 @@
         "file": "Qwen3.8-27B-UD-Q4_K_XL.gguf",
         "sha256": "2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211"
       },
-      "cut": true
+      "cut": true,
+      "published": {
+        "manifest_digest": "sha256:d4b7ccfa851817d8d6d8f85b0c78d1d53504316e234fb5fa0d1249a24223afc0"
+      }
     },
     {
       "id": "qwen4-35b-a3b",
