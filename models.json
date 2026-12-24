@@ -472,7 +472,10 @@
           "file": "Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf",
           "sha256": "70d8ede707bb6c36bdd91c3d728b76378e61a991177cdcc7b65bee70dde5f5e7"
         }
-      ]
+      ],
+      "published": {
+        "manifest_digest": "sha256:b86c6119e51d4c657568ecf934d1f7825d7804504235f81c10a6e90a2d455be5"
+      }
     }
   ]
 }
