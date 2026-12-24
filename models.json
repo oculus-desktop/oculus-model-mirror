@@ -387,6 +387,86 @@
       "published": {
         "manifest_digest": "sha256:0b029ddf13479ba1a4943d18783737c52336c55868d2f3118abbc117af38dcec"
       }
+    },
+    {
+      "id": "qwen3.5-9b",
+      "name": "Qwen3.5 9B",
+      "base": {
+        "repo": "Qwen/Qwen3.5-9B",
+        "license": "apache-2.0"
+      },
+      "licence_file": {
+        "repo": "Qwen/Qwen3.5-9B",
+        "path": "LICENSE",
+        "sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a"
+      },
+      "source": {
+        "repo": "unsloth/Qwen3.5-9B-GGUF",
+        "license": "apache-2.0",
+        "revision": "3885219b6810b007914f3a7950a8d1b469d598a5",
+        "file": "Qwen3.5-9B-Q4_K_M.gguf",
+        "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
+      }
+    },
+    {
+      "id": "qwen3.8-27b",
+      "name": "Qwen3.8 27B",
+      "base": {
+        "repo": "Qwen/Qwen3.8-27B",
+        "license": "apache-2.0"
+      },
+      "licence_file": {
+        "repo": "Qwen/Qwen3.8-27B",
+        "path": "LICENSE",
+        "sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a"
+      },
+      "source": {
+        "repo": "unsloth/Qwen3.8-27B-GGUF",
+        "license": "apache-2.0",
+        "revision": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9",
+        "file": "Qwen3.8-27B-UD-Q4_K_XL.gguf",
+        "sha256": "2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211"
+      },
+      "cut": true
+    },
+    {
+      "id": "qwen4-35b-a3b",
+      "name": "Qwen4 35B A3B",
+      "base": {
+        "repo": "Qwen/Qwen4-35B-A3B",
+        "license": "apache-2.0"
+      },
+      "licence_file": {
+        "repo": "Qwen/Qwen4-35B-A3B",
+        "path": "LICENSE",
+        "sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a"
+      },
+      "source": {
+        "repo": "ggml-org/Qwen4-35B-A3B-GGUF",
+        "license": "apache-2.0",
+        "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06",
+        "file": "Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+        "sha256": "3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c"
+      },
+      "cut": true,
+      "extra": [
+        {
+          "part": true,
+          "repo": "ggml-org/Qwen4-35B-A3B-GGUF",
+          "license": "apache-2.0",
+          "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06",
+          "file": "Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf",
+          "sha256": "5adee87dac6970b651dae0221d822f8ffbe99f3dbd49b9f654c750ae091a0634"
+        },
+        {
+          "part": true,
+          "repo": "ggml-org/Qwen4-35B-A3B-GGUF",
+          "license": "apache-2.0",
+          "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06",
+          "file": "Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf",
+          "sha256": "70d8ede707bb6c36bdd91c3d728b76378e61a991177cdcc7b65bee70dde5f5e7"
+        }
+      ]
     }
   ]
 }

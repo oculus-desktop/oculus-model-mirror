@@ -156,6 +156,38 @@ state["vae"]["license"] = "cc-by-nc-4.0"
 c = [x for x in json.loads(run("check")) if x["id"] == "pic"][0]
 expect("an extra's licence change is caught", c["state"], "licence")
 
+# a large file is cut into pieces that join back to it, a split GGUF never moves one part alone, and a usage policy is shipped
+P1, P2, POLICY = bytes(range(256)) * 10, b"part two" * 20, b"be nice\n"
+state["split"] = {"sha": "6" * 40, "license": "apache-2.0", "files": {"s-00001-of-00002.gguf": P1, "s-00002-of-00002.gguf": P2}}
+revisions[("split", "6" * 40)] = dict(state["split"]["files"])
+state["base"]["files"]["POLICY"] = POLICY
+big = dict(m["models"][0], id="big", name="Big", cut=True)
+big.pop("published", None)
+big["source"] = {"repo": "o/split", "license": "apache-2.0", "revision": "6" * 40, "file": "s-00001-of-00002.gguf", "sha256": sha(P1)}
+big["extra"] = [{"part": True, "repo": "o/split", "license": "apache-2.0", "revision": "6" * 40, "file": "s-00002-of-00002.gguf", "sha256": sha(P2)}]
+big["notices"] = [{"repo": "o/base", "path": "POLICY", "sha256": sha(POLICY)}]
+m["models"] = [big]
+json.dump(m, open(env["MIRROR_MODELS"], "w"))
+env["MIRROR_PIECE"] = "1000"
+out3 = os.path.join(work, "oci-big")
+d3 = run("build", "big", out3).strip()
+mf3 = json.load(open(os.path.join(out3, "blobs", "sha256", d3.split(":")[1])))
+blob3 = lambda l: open(os.path.join(out3, "blobs", "sha256", l["digest"].split(":")[1]), "rb").read()
+first = [l for l in mf3["layers"] if l["annotations"]["org.opencontainers.image.title"] == "s-00001-of-00002.gguf"]
+expect("pieces", [l["annotations"]["org.oculusdesktop.model.part"] for l in first], ["1/3", "2/3", "3/3"])
+expect("pieces join to the file", b"".join(blob3(l) for l in first), P1)
+expect("whole checksum", {l["annotations"]["org.oculusdesktop.model.file.sha256"] for l in first}, {sha(P1)})
+expect("layer titles", [l["annotations"]["org.opencontainers.image.title"] for l in mf3["layers"][3:]],
+       ["s-00002-of-00002.gguf", "LICENSE", "POLICY", "SOURCES.json"])
+expect("no temporary file left", os.path.exists(os.path.join(out3, "blobs", "sha256", "piece.tmp")), False)
+expect("current", json.loads(run("check"))[0]["state"], "current")
+state["split"]["sha"] = "7" * 40
+state["split"]["files"] = {"s-00001-of-00002.gguf": P1 + b"x", "s-00002-of-00002.gguf": P2}
+expect("a changed split file needs a person", json.loads(run("check"))[0]["state"], "review")
+state["base"]["files"]["POLICY"] = POLICY + b"new rule\n"
+expect("a changed usage policy is a licence change", json.loads(run("check"))[0]["state"], "licence")
+run("build", "big", os.path.join(work, "bad3"), ok=False)
+
 shutil.rmtree(work)
 if fails:
     print("\n".join("FAIL: " + f for f in fails)); sys.exit(1)

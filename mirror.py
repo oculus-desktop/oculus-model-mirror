@@ -25,6 +25,9 @@ MANIFEST = os.environ.get("MIRROR_MODELS", os.path.join(HERE, "models.json"))
 WEIGHTS = "application/vnd.oculus.model.weights.v1"
 LICENCE = "application/vnd.oculus.model.licence.v1"
 CHUNK = 1 << 20
+# The largest layer a model with "cut": true is pushed as. ghcr documents 10 GB a layer; a larger file is cut into pieces
+# that oculus-models joins again after the download (MIRROR_PIECE overrides it for tests).
+PIECE = int(os.environ.get("MIRROR_PIECE", 9_000_000_000))
 
 
 def get(url, binary=False):
@@ -69,6 +72,13 @@ def check_one(m):
             return "licence", "the licence file %s is gone from %s" % (lf["path"], lf["repo"])
         if now != lf["sha256"]:
             return "licence", "the licence file %s in %s changed" % (lf["path"], lf["repo"])
+    for n in m.get("notices", []):
+        try:
+            now = sha256_bytes(get(f"{HF}/{n['repo']}/raw/main/{n['path']}", True))
+        except urllib.error.HTTPError:
+            return "licence", "%s is gone from %s" % (n["path"], n["repo"])
+        if now != n["sha256"]:
+            return "licence", "%s in %s changed" % (n["path"], n["repo"])
     for x in m.get("extra", []):
         if card_licence(api(x["repo"])) != x["license"]:
             return "licence", "licence of %s (%s) is now %r, was %r" % (x["file"], x["repo"], card_licence(api(x["repo"])), x["license"])
@@ -84,8 +94,14 @@ def check_one(m):
     new = (files[name].get("lfs") or {}).get("sha256")
     if not new:
         return "review", "%s has no checksum upstream" % name
+    split = [x for x in m.get("extra", []) if x.get("part")]
+    for x in split:  # the parts of a split GGUF belong together: never move one without the others
+        if (files.get(x["file"], {}).get("lfs") or {}).get("sha256") != x["sha256"]:
+            return "review", "the parts of the split file in %s changed" % m["source"]["repo"]
     if new == m["source"]["sha256"]:
         return "moved", src["sha"]
+    if split:
+        return "review", "the first part of the split file in %s changed" % m["source"]["repo"]
     return "follow", json.dumps({"revision": src["sha"], "sha256": new, "size": files[name].get("size")})
 
 
@@ -143,6 +159,34 @@ def download(url, dest, want_sha):
         raise SystemExit("checksum mismatch for %s: got %s, expected %s" % (url, h.hexdigest(), want_sha))
 
 
+def download_cut(url, blobs, want_sha, piece):
+    """Downloads into the blob store as pieces of at most `piece` bytes, so no second copy of the file is ever on disk.
+    Returns [(sha256, size)] in order. A file that fits one piece comes back as itself."""
+    whole, pieces = hashlib.sha256(), []
+    req = urllib.request.Request(url, headers={"User-Agent": "oculus-model-mirror"})
+    tmp = os.path.join(blobs, "piece.tmp")
+    with urllib.request.urlopen(req, timeout=120) as r:
+        data = r.read(min(CHUNK, piece))
+        while data:
+            h, size = hashlib.sha256(), 0
+            with open(tmp, "wb") as f:
+                while data and size < piece:
+                    take = data[:piece - size]
+                    f.write(take)
+                    h.update(take)
+                    whole.update(take)
+                    size += len(take)
+                    data = data[len(take):] or r.read(CHUNK)
+            os.replace(tmp, os.path.join(blobs, h.hexdigest()))
+            pieces.append((h.hexdigest(), size))
+    if whole.hexdigest() != want_sha:
+        for d, _ in pieces:
+            if os.path.exists(os.path.join(blobs, d)):
+                os.unlink(os.path.join(blobs, d))
+        raise SystemExit("checksum mismatch for %s: got %s, expected %s" % (url, whole.hexdigest(), want_sha))
+    return pieces
+
+
 def cmd_build(model_id, out, tag="stable"):
     m = next((x for x in load()["models"] if x["id"] == model_id), None)
     if m is None:
@@ -163,16 +207,28 @@ def cmd_build(model_id, out, tag="stable"):
     # the weights: downloaded straight into the blob store, then named by their checksum. A model made of several files (a
     # picture model: diffusion model, text encoder, VAE) has the main file in "source" and the others pinned in "extra";
     # every layer names its slot so the service knows what each file is.
-    def weights_layer(c):
-        part = os.path.join(blobs, c["sha256"])
-        if not os.path.exists(part):
-            download(f"{HF}/{c['repo']}/resolve/{c['revision']}/{c['file']}", part, c["sha256"])
+    def weights_layers(c):
+        url = f"{HF}/{c['repo']}/resolve/{c['revision']}/{c['file']}"
         ann = {"org.opencontainers.image.title": os.path.basename(c["file"])}
         if c.get("slot"):
             ann["org.oculusdesktop.model.slot"] = c["slot"]
-        return {"mediaType": WEIGHTS, "digest": "sha256:" + c["sha256"], "size": os.path.getsize(part), "annotations": ann}
+        part = os.path.join(blobs, c["sha256"])
+        if m.get("cut") and not os.path.exists(part):
+            pieces = download_cut(url, blobs, c["sha256"], PIECE)
+        else:
+            if not os.path.exists(part):
+                download(url, part, c["sha256"])
+            pieces = [(c["sha256"], os.path.getsize(part))]
+        layers = []
+        for i, (d, size) in enumerate(pieces):
+            a = dict(ann)
+            if len(pieces) > 1:
+                a["org.oculusdesktop.model.part"] = "%d/%d" % (i + 1, len(pieces))
+                a["org.oculusdesktop.model.file.sha256"] = c["sha256"]
+            layers.append({"mediaType": WEIGHTS, "digest": "sha256:" + d, "size": size, "annotations": a})
+        return layers
 
-    weights = [weights_layer(src)] + [weights_layer(x) for x in m.get("extra", [])]
+    weights = [layer for c in [src] + m.get("extra", []) for layer in weights_layers(c)]
 
     lic = m["licence_file"]
     if lic:
@@ -182,6 +238,13 @@ def cmd_build(model_id, out, tag="stable"):
     else:
         text = open(os.path.join(HERE, "licences", m["base"]["license"] + ".txt"), "rb").read()
     licence = add_bytes(text, LICENCE, {"org.opencontainers.image.title": "LICENSE"})
+    # Other terms that travel with the weights, such as a usage policy
+    notices = []
+    for n in m.get("notices", []):
+        data = get(f"{HF}/{n['repo']}/raw/main/{n['path']}", True)
+        if sha256_bytes(data) != n["sha256"]:
+            raise SystemExit("%s changed since it was read: not building" % n["path"])
+        notices.append(add_bytes(data, LICENCE, {"org.opencontainers.image.title": os.path.basename(n["path"])}))
     info = {"model": m["id"], "name": m["name"], "base": m["base"], "source": src, "extra": m.get("extra", []),
             "note": "Mirrored unchanged from the upstream file above; the licence text is the upstream one."}
     sources = add_bytes(json.dumps(info, indent=2).encode(), "application/json", {"org.opencontainers.image.title": "SOURCES.json"})
@@ -189,7 +252,7 @@ def cmd_build(model_id, out, tag="stable"):
     manifest = {"schemaVersion": 2, "mediaType": "application/vnd.oci.image.manifest.v1+json",
                 "artifactType": "application/vnd.oculus.model.v1",
                 "config": add_bytes(b"{}", "application/vnd.oci.empty.v1+json"),
-                "layers": weights + [licence, sources],
+                "layers": weights + [licence] + notices + [sources],
                 "annotations": {
                     "org.opencontainers.image.source": "https://github.com/oculus-desktop/oculus-model-mirror",
                     "org.opencontainers.image.licenses": m["base"]["license"],

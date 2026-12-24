@@ -12,6 +12,14 @@ licence text and a `SOURCES.json` saying where it came from and at which commit.
   nothing is published. If a newer commit carries a byte-identical file, only the pin moves.
 - `tests/test.py` runs the whole tool against a stand-in for Hugging Face.
 
+Some models need more than one file or layer:
+- `"cut": true` pushes a file larger than 9 GB as several layers (ghcr documents a 10 GB limit), cut as it downloads;
+  each is annotated with its place and the whole file's SHA-256, and `oculus-models` joins them after installing.
+- A split GGUF lists its other parts in `extra` with `"part": true`. The parts belong together, so a change to any of
+  them is never followed on its own: an issue is opened.
+- `notices` are other terms that travel with the weights, such as a usage policy: pinned by checksum, shipped as
+  layers, and a change stops the model as a licence change does.
+
 Licence evidence for each model is recorded in `oculus-models/docs-licences.md`. A model enters `models.json` only
 after its licence was read. A picture or video model is several files (diffusion model, text encoder, VAE): the main one is
 `source` (followed upstream) and the others are `extra`, pinned and checked for a licence change like the main one; each
